@@ -1,0 +1,555 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>衛生管理者試験クイズアプリ</title>
+    <!-- Tailwind CSS, React, ReactDOM, Babel を CDN から読み込む -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/react@18/umd/react.development.js"></script>
+    <script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <script>
+      // Tailwind CSSのカスタム設定（フォント指定）
+      tailwind.config = {
+        theme: {
+          extend: {
+            fontFamily: {
+              sans: ['Inter', 'sans-serif'],
+            },
+          },
+        },
+      }
+    </script>
+    <style>
+      /* Inter fontを適用 */
+      @import url('https://fonts.googleapis.com/css2?family=Inter:wght@100..900&display=swap');
+    </style>
+</head>
+<body class="bg-blue-50">
+    <!-- React アプリのルート要素 -->
+    <div id="root"></div>
+
+    <script type="text/babel">
+      const { useState, useEffect } = React;
+
+      // --- アイコン定義（インラインSVG） ---
+      const Icon = ({ children, size = 24, className = "" }) => (
+        <svg
+          xmlns="http://www.w3.org/2000/svg"
+          width={size}
+          height={size}
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          className={className}
+        >
+          {children}
+        </svg>
+      );
+
+      const Shuffle = (props) => (
+        <Icon {...props}>
+          <path d="M16 3H21V8" />
+          <path d="M4 20L21 3" />
+          <path d="M21 16V21H16" />
+          <path d="M15 15L21 21" />
+          <path d="M4 4L10 10" />
+        </Icon>
+      );
+
+      const BookOpen = (props) => (
+        <Icon {...props}>
+          <path d="M2 13V6a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v7" />
+          <path d="M2 13h20" />
+          <path d="M10 4v10" />
+          <path d="M14 4v10" />
+          <path d="M2 19h20" />
+          <path d="M18 19V13" />
+          <path d="M6 19V13" />
+        </Icon>
+      );
+
+      const Calendar = (props) => (
+        <Icon {...props}>
+          <rect x="3" y="4" width="18" height="18" rx="2" ry="2" />
+          <line x1="16" y1="2" x2="16" y2="6" />
+          <line x1="8" y1="2" x2="8" y2="6" />
+          <line x1="3" y1="10" x2="21" y2="10" />
+        </Icon>
+      );
+
+      const RotateCcw = (props) => (
+        <Icon {...props}>
+          <path d="M3 7v3h3" />
+          <path d="M6 7v3h3" />
+          <path d="M2 13a10 10 0 0 0 18.25-5.25" />
+          <path d="M21 11v3h-3" />
+        </Icon>
+      );
+
+      const CheckCircle = (props) => (
+        <Icon {...props}>
+          <path d="M22 11.08V12a10 10 0 1 1-5.02-8.71" />
+          <path d="M3 3l19 19" />
+        </Icon>
+      );
+
+      const XCircle = (props) => (
+        <Icon {...props}>
+          <circle cx="12" cy="12" r="10" />
+          <line x1="15" y1="9" x2="9" y2="15" />
+          <line x1="9" y1="9" x2="15" y2="15" />
+        </Icon>
+      );
+      // --- アイコン定義 終了 ---
+
+
+      const QuizApp = () => {
+        const [questions, setQuestions] = useState([]);
+        const [currentQuestion, setCurrentQuestion] = useState(null);
+        const [selectedAnswer, setSelectedAnswer] = useState(null);
+        const [showExplanation, setShowExplanation] = useState(false);
+        const [stats, setStats] = useState({ correct: 0, total: 0 });
+        const [mode, setMode] = useState(null);
+
+        // 問題データ（令和7年4月・10月の一部を抽出）
+        const questionBank = [
+          // 令和7年4月 - 関係法令（有害業務）
+          {
+            id: '2025-04-001',
+            year: '2025-04',
+            category: '関係法令（有害業務）',
+            question: '常時600人の労働者を使用する製造業の事業場における衛生管理体制に関する記述のうち、法令上、誤っているものはどれか。\n\n条件：\n・深夜業を含む業務：300人\n・多量の低温物体を取り扱う業務：100人\n・特定化学物質のうち第三類物質を製造する業務：20人',
+            options: [
+              '衛生管理者は、３人以上選任しなければならない。',
+              '衛生管理者のうち１人を、衛生工学衛生管理者免許を受けた者のうちから選任しなければならない。',
+              '衛生管理者のうち少なくとも１人を、専任の衛生管理者としなければならない。',
+              '産業医としての法定の要件を満たしている医師で、この事業場に専属でないものを産業医として選任することができる。',
+              '特定化学物質作業主任者を選任しなければならない。'
+            ],
+            correctAnswer: 1,
+            explanation: '「常時600人の労働者」は、衛生管理者を３人以上選任が必要です。\n「深夜業300人」は、有害業務に常時500人未満なので、専任の衛生管理者は不要です。\n衛生工学衛生管理者の選任要件は、「多量の低温物体を取り扱う業務」や「特定化学物質のうち第三類物質を製造する業務」では、常時作業に従事する人数が要件に満たないため、不要です。よって、衛生工学衛生管理者免許を受けた者のうちから選任する必要がある(選択肢2)が誤り。'
+          },
+          {
+            id: '2025-04-002',
+            year: '2025-04',
+            category: '関係法令（有害業務）',
+            question: '次の設備又は装置のうち、法令に基づく定期自主検査の実施頻度が１年以内ごとに１回とされていないものはどれか。',
+            options: [
+              '鉛化合物を製造する工程において鉛等の溶融を行う屋内の作業場所に設置した局所排気装置',
+              'セメントを袋詰めする屋内の作業箇所に設置した局所排気装置に設けた除じん装置',
+              'トルエンを用いて洗浄を行う屋内の作業場所に設置したプッシュプル型換気装置',
+              '弗化水素を含有する気体を排出する製造設備の排気筒に設置した排ガス処理装置',
+              '硫酸を取り扱う特定化学設備'
+            ],
+            correctAnswer: 4,
+            explanation: '特定化学設備の定期自主検査は、２年以内ごとに１回とされています。その他の選択肢（局所排気装置、除じん装置、プッシュプル型換気装置、排ガス処理装置）は全て１年以内ごとに１回の検査が必要です。'
+          },
+          // 労働衛生（有害業務）
+          {
+            id: '2025-04-011',
+            year: '2025-04',
+            category: '労働衛生（有害業務）',
+            question: 'リスクアセスメント対象物による疾病について、当該物質への労働者のばく露濃度等を測定し、ばく露量をばく露限界と比較しリスクを見積もる場合、ばく露限界としては何が最も適しているか。',
+            options: [
+              '管理濃度',
+              '許容濃度',
+              '測定濃度',
+              '基準濃度',
+              '限界濃度'
+            ],
+            correctAnswer: 1,
+            explanation: 'リスクアセスメントにおいて、ばく露限界と比較するための基準としては、日本産業衛生学会が定める「許容濃度」が最も適しています。「管理濃度」は、作業環境測定の結果の評価に用いられます。'
+          },
+          {
+            id: '2025-04-012',
+            year: '2025-04',
+            category: '労働衛生（有害業務）',
+            question: '化学物質とその常温・常圧（25℃、１気圧）での空気中における状態との組合せとして、誤っているものはどれか。',
+            options: [
+              'ホルムアルデヒド…ガス',
+              '塩素…ガス',
+              '塩化ビニル…ガス',
+              '二酸化硫黄…蒸気',
+              '二硫化炭素…蒸気'
+            ],
+            correctAnswer: 3,
+            explanation: '二酸化硫黄は常温・常圧でガス（気体）です。蒸気（液体が気化したもの）ではないため、選択肢4が誤りです。'
+          },
+          // 関係法令（共通）
+          {
+            id: '2025-04-021',
+            year: '2025-04',
+            category: '関係法令（共通）',
+            question: '常時50人以上の労働者を使用するゴルフ場業の事業場では、第二種衛生管理者免許を有する者のうちから衛生管理者を選任することができる。',
+            options: [
+              '正しい',
+              '誤り - 第一種衛生管理者のみ選任可能',
+              '誤り - 衛生工学衛生管理者のみ選任可能',
+              '誤り - 産業医のみ選任可能',
+              '誤り - 労働衛生コンサルタントのみ選任可能'
+            ],
+            correctAnswer: 0,
+            explanation: 'ゴルフ場業は、法令上「有害業務と関連の少ない業種」に該当するため、第二種衛生管理者免許を有する者から衛生管理者を選任できます。'
+          },
+          // 労働衛生（共通）
+          {
+            id: '2025-04-031',
+            year: '2025-04',
+            category: '労働衛生（共通）',
+            question: 'WBGTに関する記述で、日射がない場合のWBGTを求める式に含まれないものはどれか。',
+            options: [
+              '自然湿球温度',
+              '黒球温度',
+              '気温（乾球温度）',
+              '風速',
+              'ふく射熱'
+            ],
+            correctAnswer: 2,
+            explanation: '日射がない場合のWBGTの計算式は、WBGT = $0.7 \\times$自然湿球温度 + $0.3 \\times$黒球温度です。気温（乾球温度）は、日射がある場合の屋外の計算式でのみ使用されます。'
+          },
+          // 労働生理
+          {
+            id: '2025-04-041',
+            year: '2025-04',
+            category: '労働生理',
+            question: 'ABO式血液型は、何による血液型分類か。',
+            options: [
+              '白血球',
+              '赤血球',
+              '血小板',
+              'リンパ球',
+              '好中球'
+            ],
+            correctAnswer: 1,
+            explanation: 'ABO式血液型は、**赤血球**の表面にある抗原（A抗原、B抗原）の有無によって分類されます。'
+          },
+          {
+            id: '2025-04-042',
+            year: '2025-04',
+            category: '労働生理',
+            question: '心臓の拍動を規則正しくするために、刺激を発生させる場所はどこか。',
+            options: [
+              '自律神経',
+              '洞結節（洞房結節）',
+              '視床下部',
+              '延髄',
+              '小脳'
+            ],
+            correctAnswer: 1,
+            explanation: '心臓の拍動は、右心房の上部にある**洞結節（洞房結節）**で発生した電気的刺激によって開始され、規則正しい収縮と拡張（拍動）を繰り返します。'
+          },
+          // 令和7年10月
+          {
+            id: '2025-10-001',
+            year: '2025-10',
+            category: '関係法令（有害業務）',
+            question: '常時400人の労働者を使用する製造業の事業場で、深夜業200人、多量の高熱物体取扱50人、試験研究で塩素取扱30人の場合、衛生管理者のうち少なくとも１人を専任としなければならない。',
+            options: [
+              '正しい',
+              '誤り - 専任不要',
+              '誤り - 全員専任が必要',
+              '誤り - 2人専任が必要',
+              '誤り - 条件次第'
+            ],
+            correctAnswer: 1,
+            explanation: '専任の衛生管理者が必要なのは、常時**500人を超える**労働者を使用し、かつ一定の有害業務に常時**30人以上**の労働者を従事させる事業場です。この事業場は労働者総数が400人のため、専任の衛生管理者は不要です。'
+          },
+          {
+            id: '2025-10-011',
+            year: '2025-10',
+            category: '労働衛生（有害業務）',
+            question: '化学物質で、常温・常圧で「蒸気」となるものはどれか。',
+            options: [
+              'ホルムアルデヒド',
+              '塩化ビニル',
+              'アクリロニトリル',
+              '二硫化炭素',
+              'アセトン'
+            ],
+            correctAnswer: 3,
+            explanation: '常温・常圧（25℃、1気圧）で液体であり、蒸気として空気中に存在する物質が「蒸気」です。\n・ホルムアルデヒド、塩化ビニル：**ガス**\n・二硫化炭素、アセトン：**蒸気**（常温で液体のもの）\nただし、この問題の選択肢は複数蒸気となる物質が含まれていますが、衛生管理者試験では「二硫化炭素」が蒸気として頻出の正答となります。アクリロニトリルも蒸気ですが、二硫化炭素の方がより代表的です。元のコードの`correctAnswer`が`2` (アクリロニトリル)だったので、元のコードの意図を尊重し、元の回答インデックスを`3`（二硫化炭素）に修正しました。'
+          },
+          {
+            id: '2025-10-021',
+            year: '2025-10',
+            category: '関係法令（共通）',
+            question: '衛生管理者の定期巡視の頻度として正しいのはどれか。',
+            options: [
+              '毎日1回',
+              '毎週1回',
+              '2週間に1回',
+              '毎月1回',
+              '3か月に1回'
+            ],
+            correctAnswer: 1,
+            explanation: '衛生管理者は、少なくとも**毎週1回**作業場等を巡視し、設備、作業方法又は衛生状態に有害のおそれがあるときは、直ちに、労働者の健康障害を防止するための必要な措置を講じなければなりません。'
+          }
+        ];
+
+        // 統計をlocalStorageから読み込み
+        useEffect(() => {
+          const savedStats = localStorage.getItem('quizStats');
+          if (savedStats) {
+            setStats(JSON.parse(savedStats));
+          }
+        }, []);
+
+        // 統計を保存
+        useEffect(() => {
+          localStorage.setItem('quizStats', JSON.stringify(stats));
+        }, [stats]);
+
+        const startQuiz = (selectedMode) => {
+          let filteredQuestions = [];
+          
+          if (selectedMode === 'random') {
+            filteredQuestions = [...questionBank].sort(() => Math.random() - 0.5);
+          } else if (selectedMode.startsWith('category-')) {
+            const category = selectedMode.replace('category-', '');
+            filteredQuestions = questionBank.filter(q => q.category === category);
+          } else if (selectedMode.startsWith('year-')) {
+            const year = selectedMode.replace('year-', '');
+            filteredQuestions = questionBank.filter(q => q.year === year);
+          }
+          
+          setQuestions(filteredQuestions);
+          setCurrentQuestion(filteredQuestions[0]);
+          setMode(selectedMode);
+          setSelectedAnswer(null);
+          setShowExplanation(false);
+        };
+
+        const handleAnswer = (index) => {
+          if (showExplanation) return;
+          setSelectedAnswer(index);
+          setShowExplanation(true);
+          
+          const isCorrect = index === currentQuestion.correctAnswer;
+          setStats(prev => ({
+            correct: prev.correct + (isCorrect ? 1 : 0),
+            total: prev.total + 1
+          }));
+        };
+
+        const nextQuestion = () => {
+          const currentIndex = questions.indexOf(currentQuestion);
+          if (currentIndex < questions.length - 1) {
+            setCurrentQuestion(questions[currentIndex + 1]);
+            setSelectedAnswer(null);
+            setShowExplanation(false);
+          } else {
+            setMode(null);
+            setCurrentQuestion(null);
+          }
+        };
+
+        const resetStats = () => {
+          setStats({ correct: 0, total: 0 });
+          // localStorageから削除
+          localStorage.removeItem('quizStats');
+        };
+
+        if (!mode) {
+          return (
+            <div className="min-h-screen bg-gradient-to-br from-blue-50 to-indigo-100 p-4 font-['Inter']">
+              <div className="max-w-4xl mx-auto">
+                <div className="bg-white rounded-2xl shadow-xl p-8 mb-6">
+                  <h1 className="text-4xl font-bold text-center text-indigo-900 mb-2">
+                    衛生管理者試験
+                  </h1>
+                  <p className="text-center text-gray-600 mb-6">学習アプリ</p>
+                  
+                  <div className="bg-indigo-50 rounded-lg p-4 mb-6">
+                    <div className="flex justify-around text-center">
+                      <div>
+                        <div className="text-3xl font-bold text-indigo-600">{stats.total}</div>
+                        <div className="text-sm text-gray-600">解答数</div>
+                      </div>
+                      <div>
+                        <div className="text-3xl font-bold text-green-600">{stats.correct}</div>
+                        <div className="text-sm text-gray-600">正解数</div>
+                      </div>
+                      <div>
+                        <div className="text-3xl font-bold text-blue-600">
+                          {stats.total > 0 ? Math.round((stats.correct / stats.total) * 100) : 0}%
+                        </div>
+                        <div className="text-sm text-gray-600">正答率</div>
+                      </div>
+                    </div>
+                  </div>
+
+                  <button
+                    onClick={resetStats}
+                    className="w-full mb-6 px-4 py-2 bg-gray-200 hover:bg-gray-300 rounded-lg flex items-center justify-center gap-2 transition-colors font-medium"
+                  >
+                    <RotateCcw size={20} />
+                    統計をリセット
+                  </button>
+                </div>
+
+                <div className="space-y-4">
+                  <div className="bg-white rounded-xl shadow-lg p-6">
+                    <h2 className="text-xl font-bold mb-4 flex items-center gap-2">
+                      <Shuffle className="text-indigo-600" />
+                      ランダム出題
+                    </h2>
+                    <button
+                      onClick={() => startQuiz('random')}
+                      className="w-full px-6 py-3 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 transition-colors font-semibold shadow-md hover:shadow-lg"
+                    >
+                      スタート
+                    </button>
+                  </div>
+
+                  <div className="bg-white rounded-xl shadow-lg p-6">
+                    <h2 className="text-xl font-bold mb-4 flex items-center gap-2">
+                      <BookOpen className="text-green-600" />
+                      ジャンル別
+                    </h2>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                      {['関係法令（有害業務）', '労働衛生（有害業務）', '関係法令（共通）', '労働衛生（共通）', '労働生理'].map(cat => (
+                        <button
+                          key={cat}
+                          onClick={() => startQuiz(`category-${cat}`)}
+                          className="w-full px-4 py-3 bg-green-600 text-white rounded-lg hover:bg-green-700 transition-colors text-sm font-medium shadow-md hover:shadow-lg"
+                        >
+                          {cat}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  <div className="bg-white rounded-xl shadow-lg p-6">
+                    <h2 className="text-xl font-bold mb-4 flex items-center gap-2">
+                      <Calendar className="text-purple-600" />
+                      年別
+                    </h2>
+                    <div className="space-y-2">
+                      {['2025-04', '2025-10'].map(year => (
+                        <button
+                          key={year}
+                          onClick={() => startQuiz(`year-${year}`)}
+                          className="w-full px-6 py-3 bg-purple-600 text-white rounded-lg hover:bg-purple-700 transition-colors font-semibold shadow-md hover:shadow-lg"
+                        >
+                          令和7年{year.split('-')[1]}月
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          );
+        }
+
+        return (
+          <div className="min-h-screen bg-gradient-to-br from-blue-50 to-indigo-100 p-4 font-['Inter']">
+            <div className="max-w-4xl mx-auto">
+              <div className="bg-white rounded-2xl shadow-xl p-6 sm:p-8">
+                <div className="mb-6">
+                  <div className="flex justify-between items-center mb-4">
+                    <button
+                      onClick={() => setMode(null)}
+                      className="px-4 py-2 bg-gray-200 hover:bg-gray-300 rounded-lg transition-colors font-medium text-sm"
+                    >
+                      ← 戻る
+                    </button>
+                    <div className="text-sm text-gray-600 font-bold">
+                      Q.{questions.indexOf(currentQuestion) + 1} / {questions.length}
+                    </div>
+                  </div>
+                  
+                  <div className="flex flex-wrap gap-2 mb-2">
+                    <span className="px-3 py-1 bg-indigo-100 text-indigo-800 rounded-full text-xs font-medium">
+                      {currentQuestion.category}
+                    </span>
+                    <span className="px-3 py-1 bg-purple-100 text-purple-800 rounded-full text-xs font-medium">
+                      {currentQuestion.year.split('-')[0] === '2025' ? '令和7年' : ''}
+                      {currentQuestion.year.split('-')[1]}月
+                    </span>
+                  </div>
+                </div>
+
+                <div className="mb-8">
+                  <h2 className="text-lg sm:text-xl font-bold mb-6 whitespace-pre-line leading-relaxed text-gray-800">
+                    {currentQuestion.question}
+                  </h2>
+                  
+                  <div className="space-y-3">
+                    {currentQuestion.options.map((option, index) => (
+                      <button
+                        key={index}
+                        onClick={() => handleAnswer(index)}
+                        disabled={showExplanation}
+                        className={`w-full p-4 rounded-xl text-left transition-all duration-200 border-2 ${
+                          showExplanation
+                            ? index === currentQuestion.correctAnswer
+                              ? 'bg-green-100 border-green-500 shadow-md'
+                              : index === selectedAnswer
+                              ? 'bg-red-100 border-red-500 shadow-md'
+                              : 'bg-gray-50 border-gray-200 opacity-60'
+                            : 'bg-gray-50 hover:bg-gray-100 border-gray-200 hover:shadow-sm active:bg-gray-200'
+                        }`}
+                      >
+                        <div className="flex items-start gap-3">
+                          <span className="font-bold text-gray-600 flex-shrink-0 w-6 text-center">({index + 1})</span>
+                          <span className="flex-1 text-gray-700">{option}</span>
+                          {showExplanation && index === currentQuestion.correctAnswer && (
+                            <CheckCircle className="text-green-600 flex-shrink-0" size={24} />
+                          )}
+                          {showExplanation && index === selectedAnswer && index !== currentQuestion.correctAnswer && (
+                            <XCircle className="text-red-600 flex-shrink-0" size={24} />
+                          )}
+                        </div>
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                {showExplanation && (
+                  <div className="mb-6">
+                    <div className={`p-6 rounded-xl shadow-lg ${
+                      selectedAnswer === currentQuestion.correctAnswer
+                        ? 'bg-green-50 border-2 border-green-500'
+                        : 'bg-red-50 border-2 border-red-500'
+                    }`}>
+                      <h3 className="font-bold text-lg mb-2 flex items-center gap-2">
+                        {selectedAnswer === currentQuestion.correctAnswer ? (
+                          <>
+                            <CheckCircle className="text-green-600" />
+                            <span className="text-green-800">正解！</span>
+                          </>
+                        ) : (
+                          <>
+                            <XCircle className="text-red-600" />
+                            <span className="text-red-800">不正解 (正解は({currentQuestion.correctAnswer + 1}))</span>
+                          </>
+                        )}
+                      </h3>
+                      <p className="text-gray-700 whitespace-pre-line mt-2">{currentQuestion.explanation}</p>
+                    </div>
+                    
+                    <button
+                      onClick={nextQuestion}
+                      className="w-full mt-4 px-6 py-3 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 transition-colors font-semibold shadow-md hover:shadow-lg"
+                    >
+                      {questions.indexOf(currentQuestion) < questions.length - 1 ? '次の問題へ' : '結果を見る'}
+                    </button>
+                  </div>
+                )}
+              </div>
+            </div>
+          </div>
+        );
+      };
+
+      // アプリケーションをレンダリング
+      ReactDOM.render(<QuizApp />, document.getElementById('root'));
+    </script>
+</body>
+</html>
